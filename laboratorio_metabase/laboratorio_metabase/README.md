@@ -11,15 +11,15 @@ docker compose ps -a
 
 Necesitas Docker Desktop o Docker Engine + Compose v2 en marcha, conexión a Internet la primera vez, espacio para las imágenes y aproximadamente 6–8 GB de RAM disponibles para Docker. Los cinco servicios permanentes se enlazan únicamente a 127.0.0.1. Los servicios `parquet-init` y `rustfs-init` generan los Parquet y los suben al bucket automáticamente, y deben terminar con código 0. No hay que instalar Python, importar CSV o ejecutar SQL a mano.
 
-PostgreSQL y MongoDB se pueblan al crear sus volúmenes. ClickHouse publica una vista sobre los archivos Parquet de RustFS. **Metabase arranca sin configurar**: crea tu cuenta inicial y registra las tres fuentes desde Administración → Bases de datos. No hay bootstrap de Metabase. El nombre del proyecto Compose cambia respecto al ZIP anterior para no reutilizar los volúmenes de la instancia ya configurada; detén el Compose anterior antes de arrancar este para evitar conflictos de puertos.
+PostgreSQL y MongoDB se pueblan al crear sus volúmenes. ClickHouse publica una vista sobre los archivos Parquet de RustFS. **Metabase arranca sin configurar**: crea tu cuenta inicial y registra las tres fuentes desde Administración → Bases de datos. No hay bootstrap de Metabase. El nombre del proyecto Compose cambia respecto al ZIP anterior para no reutilizar los volúmenes de la instancia ya configurada. Los puertos publicados en el ordenador usan números alternativos para convivir con otros proyectos; las comunicaciones entre contenedores conservan los puertos estándar.
 
 ## Interfaces web
 
 | Servicio | URL | Acceso |
 |---|---|---|
-| Metabase | http://localhost:3000 | Crea tu propia cuenta |
-| RustFS | http://localhost:9001 | `dam2admin` / `Dam2RustLocal2026` (consola local; no modificar objetos) |
-| ClickHouse SQL | http://localhost:8123/play | `laboratorio` / `Dam2ClickLocal2026` para la demostración S3; `analista` / `Dam2ReadLocal2026` para la vista |
+| Metabase | http://localhost:13000 | Crea tu propia cuenta |
+| RustFS | http://localhost:19001 | `dam2admin` / `Dam2RustLocal2026` (consola local; no modificar objetos) |
+| ClickHouse SQL | http://localhost:18123/play | `laboratorio` / `Dam2ClickLocal2026` para la demostración S3; `analista` / `Dam2ReadLocal2026` para la vista |
 
 ## Registrar las fuentes en Metabase
 
@@ -33,7 +33,7 @@ PostgreSQL y MongoDB se pueblan al crear sus volúmenes. ClickHouse publica una 
 | Contraseña | Dam2ReadLocal2026 | Dam2ReadLocal2026 | Dam2ReadLocal2026 |
 | Base autenticación | — | ecommerce_web | — |
 
-SSL/TLS desactivado en el laboratorio local. Para clientes de escritorio usa localhost en lugar del nombre de servicio; el puerto nativo de ClickHouse expuesto es 9009, el HTTP 8123. El endpoint S3 es http://localhost:9000 desde el ordenador y http://rustfs:9000 desde Docker. Las credenciales son ficticias y exclusivas para este laboratorio local, no para producción.
+SSL/TLS desactivado en el laboratorio local. Desde clientes de escritorio usa `localhost`: PostgreSQL `15432`, MongoDB `27018`, ClickHouse HTTP `18123` (nativo `19009`) y RustFS S3 `19000`. Para servicios dentro de Docker, usa los nombres de servicio y puertos estándar de la tabla anterior; el endpoint S3 interno es `http://rustfs:9000`. Las credenciales son ficticias y exclusivas para este laboratorio local, no para producción.
 
 ### Prueba de ClickHouse
 

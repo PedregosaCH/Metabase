@@ -14,16 +14,9 @@ done
 if ! "$RC" admin user info lake dam2reader >/dev/null 2>&1; then
   "$RC" admin user add lake dam2reader Dam2S3ReadLocal2026
 fi
-# La politica incorporada readonly no incluye s3:ListBucket.
-# Crear o actualizar una politica propia, limitada al bucket del laboratorio.
-"$RC" admin policy create lake ecommerce-ventas-readonly --file /init/ecommerce-readonly.json
+"$RC" admin policy create lake ecommerce-ventas-readonly /init/ecommerce-readonly.json
 "$RC" admin policy attach lake ecommerce-ventas-readonly --user dam2reader
-# Migrar instalaciones de la primera version del laboratorio.
-if "$RC" admin user info lake dam2reader | grep -qw readonly; then
-  "$RC" admin policy detach lake readonly --user dam2reader
-fi
 "$RC" alias set lake-read http://rustfs:9000 dam2reader Dam2S3ReadLocal2026
-# Validar con la identidad que utiliza ClickHouse, nunca con el administrador.
 n=0
 until "$RC" ls lake-read/ecommerce/ventas/; do
   n=$((n+1))

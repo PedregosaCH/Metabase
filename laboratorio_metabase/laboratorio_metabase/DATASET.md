@@ -2,20 +2,20 @@
 Datos sintéticos, reproducibles con Python 3 (sin dependencias). Histórico 2024–2025 UTC. PostgreSQL: 2.000 clientes, 250 productos, 6.168 pedidos y 15.341 líneas. MongoDB: 66.574 eventos en 18.000 sesiones. Cada evento purchase referencia un pedido real del dataset, aunque el pedido puede acabar cancelado o pendiente. Todos los nombres son ficticios. No se necesitan credenciales incluidas.
 
 ## Importar PostgreSQL
-Crea una base VACÍA llamada ecommerce en tu servidor de prácticas (no ejecutar sobre una base existente). Desde la raíz descomprimida, con psql instalado:
+Crea una base VACÍA llamada ecommerce en tu servidor de prácticas (no ejecutar sobre una base existente). Para el Compose de este laboratorio, el puerto del ordenador es 15432. Desde la raíz descomprimida, con psql instalado:
 
 ```bash
-createdb -h localhost -U postgres ecommerce
-psql -h localhost -U postgres -d ecommerce -v ON_ERROR_STOP=1 -f postgres/ecommerce.sql
+createdb -h localhost -p 15432 -U postgres ecommerce
+psql -h localhost -p 15432 -U postgres -d ecommerce -v ON_ERROR_STOP=1 -f postgres/ecommerce.sql
 ```
 
 Alternativa: abre y ejecuta ecommerce.sql completo en DBeaver/pgAdmin sobre la base vacía. Contiene esquema, registros e índices en una transacción. Los CSV y 01_schema.sql son una alternativa, no una segunda carga: importa CSV con cabecera UTF-8 en orden clientes, productos, pedidos, lineas_pedido. Usa tipos del esquema SQL.
 
 ## Importar MongoDB
-Con MongoDB Database Tools instalado, ejecuta desde la raíz descomprimida (adapta host/autenticación):
+Con MongoDB Database Tools instalado, ejecuta desde la raíz descomprimida (para el Compose de este laboratorio, el puerto del ordenador es 27018; adapta host/autenticación si es necesario):
 
 ```bash
-mongoimport --uri "mongodb://localhost:27017" --db ecommerce_web --collection eventos --file mongo/eventos.jsonl --stopOnError
+mongoimport --uri "mongodb://localhost:27018" --db ecommerce_web --collection eventos --file mongo/eventos.jsonl --stopOnError
 ```
 
 Usa una colección vacía; no repitas la importación sobre ella. JSON Lines, un documento por línea (no uses --jsonArray). Las fechas están en Extended JSON y deben importarse como BSON Date. En Compass, crea ecommerce_web/eventos e importa el archivo JSON si tu versión admite JSON por líneas y Extended JSON; comprueba el tipo Date. Si no, utiliza mongoimport.
