@@ -1,0 +1,151 @@
+name: laboratorio-metabase
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ecommerce
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Dam2PgLocal2026
+      TZ: UTC
+    ports:
+    - 127.0.0.1:5432:5432
+    volumes:
+    - pg_data:/var/lib/postgresql/data
+    - ./postgres/ecommerce.sql:/docker-entrypoint-initdb.d/01-ecommerce.sql:ro
+    - ./init/postgres/02-roles.sql:/docker-entrypoint-initdb.d/02-roles.sql:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - PGPASSWORD=Dam2PgLocal2026 psql -h postgres -U postgres -d ecommerce -Atqc
+        "SELECT count(*) FROM lineas_pedido" | grep -qx 15341
+      interval: 5s
+      timeout: 5s
+      retries: 60
+  mongo:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: Dam2MongoLocal2026
+      MONGO_INITDB_DATABASE: ecommerce_web
+    ports:
+    - 127.0.0.1:27017:27017
+    volumes:
+    - mongo_data:/data/db
+    - ./mongo/eventos.jsonl:/seed/eventos.jsonl:ro
+    - ./init/mongo/01-import.sh:/docker-entrypoint-initdb.d/01-import.sh:ro
+    healthcheck:
+      test:
+      - CMD
+      - mongosh
+      - --quiet
+      - mongodb://root:Dam2MongoLocal2026@mongo:27017/ecommerce_web?authSource=admin
+      - --eval
+      - 'quit(db.eventos.estimatedDocumentCount() === 66574 ? 0 : 1)'
+      interval: 5s
+      timeout: 10s
+      retries: 60
+  metabase:
+    image: metabase/metabase:v0.65.8
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase_app
+      MB_DB_HOST: postgres
+      MB_DB_PORT: 5432
+      MB_DB_USER: metabase_app
+      MB_DB_PASS: Dam2AppLocal2026
+      MB_ANON_TRACKING_ENABLED: 'false'
+      JAVA_TIMEZONE: UTC
+      MB_REPORT_TIMEZONE: UTC
+      JAVA_OPTS: -Xmx1g
+    ports:
+    - 127.0.0.1:3000:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl --fail -s http://localhost:3000/api/health || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 60
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: dam2admin
+      RUSTFS_SECRET_KEY: Dam2RustLocal2026
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: :9000
+      RUSTFS_CONSOLE_ADDRESS: :9001
+      RUSTFS_CONSOLE_ENABLE: 'true'
+    ports:
+    - 127.0.0.1:9000:9000
+    - 127.0.0.1:9001:9001
+    volumes:
+    - rustfs_data:/data
+    command:
+    - /data
+  parquet-init:
+    image: clickhouse/clickhouse-server:26.8
+    entrypoint:
+    - /bin/bash
+    - /seed/crear_parquet.sh
+    volumes:
+    - ./lake:/seed:ro
+    - parquet_stage:/out
+    restart: 'no'
+  rustfs-init:
+    image: rustfs/rc:v0.1.29
+    entrypoint:
+    - /bin/sh
+    - /init/cargar.sh
+    depends_on:
+      rustfs:
+        condition: service_started
+      parquet-init:
+        condition: service_completed_successfully
+    environment:
+      HOME: /tmp
+      RUSTFS_ACCESS_KEY: dam2admin
+      RUSTFS_SECRET_KEY: Dam2RustLocal2026
+    volumes:
+    - ./init/rustfs:/init:ro
+    - parquet_stage:/out:ro
+    restart: 'no'
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.8
+    environment:
+      CLICKHOUSE_DB: analitica
+      CLICKHOUSE_USER: laboratorio
+      CLICKHOUSE_PASSWORD: Dam2ClickLocal2026
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: '1'
+      TZ: UTC
+    ports:
+    - 127.0.0.1:8123:8123
+    - 127.0.0.1:9009:9000
+    volumes:
+    - clickhouse_data:/var/lib/clickhouse
+    - ./init/clickhouse/01-lake.sql:/docker-entrypoint-initdb.d/01-lake.sql:ro
+    - ./init/clickhouse/rustfs.xml:/etc/clickhouse-server/config.d/rustfs.xml:ro
+    depends_on:
+      rustfs-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - clickhouse-client --host clickhouse --user analista --password Dam2ReadLocal2026
+        --query "SELECT count() FROM analitica.ventas_lake" | grep -qx 13560
+      interval: 10s
+      timeout: 10s
+      retries: 60
+      start_period: 20s
+volumes:
+  pg_data: null
+  mongo_data: null
+  rustfs_data: null
+  parquet_stage: null
+  clickhouse_data: null

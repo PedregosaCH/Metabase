@@ -1,0 +1,9 @@
+CREATE ROLE analista LOGIN PASSWORD 'Dam2ReadLocal2026';
+GRANT CONNECT ON DATABASE ecommerce TO analista;
+GRANT USAGE ON SCHEMA public TO analista;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO analista;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO analista;
+ALTER ROLE analista SET default_transaction_read_only = on;
+CREATE ROLE metabase_app LOGIN PASSWORD 'Dam2AppLocal2026';
+CREATE DATABASE metabase_app OWNER metabase_app;
+REVOKE CONNECT ON DATABASE metabase_app FROM PUBLIC;

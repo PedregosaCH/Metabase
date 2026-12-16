@@ -1,0 +1,11 @@
+<clickhouse>
+  <timezone>UTC</timezone>
+  <named_collections>
+    <rustfs_lectura>
+      <url overridable="false">http://rustfs:9000/ecommerce/ventas/*.parquet</url>
+      <access_key_id overridable="false">dam2reader</access_key_id>
+      <secret_access_key overridable="false">Dam2S3ReadLocal2026</secret_access_key>
+      <format overridable="false">Parquet</format>
+    </rustfs_lectura>
+  </named_collections>
+</clickhouse>
